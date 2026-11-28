@@ -1,0 +1,63 @@
+openapi: 3.1.0
+info:
+  title: Aktarma Transfer Discount Service
+  version: 1.0.0
+  description: >
+    Computes Istanbulkart aktarma (transfer) fare discounts based on a completed
+    vapur ride receipt fetched from vapur-api.
+servers:
+  - url: http://127.0.0.1:8781
+    description: Local Aktarma discount service
+paths:
+  /transfers/{previousRideId}/quote:
+    get:
+      operationId: getTransferQuote
+      summary: Quote the discounted next-leg fare after a vapur crossing
+      parameters:
+        - name: previousRideId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: VPR-0001
+      responses:
+        "200":
+          description: Discounted transfer fare quote
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - previous_ride_id
+                  - previous_pier_code
+                  - base_amount_minor
+                  - aktarma_discount_minor
+                  - next_leg_amount_minor
+                  - currency
+                  - valid_window_minutes
+                properties:
+                  previous_ride_id:
+                    type: string
+                    example: VPR-0001
+                  previous_pier_code:
+                    type: string
+                    example: IST-KDK
+                  base_amount_minor:
+                    type: integer
+                    example: 2700
+                  aktarma_discount_minor:
+                    type: integer
+                    example: 810
+                  next_leg_amount_minor:
+                    type: integer
+                    example: 1890
+                  currency:
+                    type: string
+                    example: TRY
+                  valid_window_minutes:
+                    type: integer
+                    example: 120
+        "404":
+          description: Previous ride not found in vapur-api
+        "502":
+          description: Upstream vapur-api receipt drifted from expected amount_minor contract
