@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{vapurUrl}}/ferries/departures?origin_code=IST-KDK"
+method: GET
+queryParams:
+  origin_code: IST-KDK
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      const data = pm.response.json();
+      pm.test("Kadıköy → Karaköy fare uses amount_minor = 2700 TRY", () => {
+          const route = data.departures.find((d) => d.route_id === "KDK-KRK");
+          pm.expect(route).to.be.an("object");
+          pm.expect(route.amount_minor).to.equal(2700);
+          pm.expect(route.currency).to.equal("TRY");
+      });
+    language: text/javascript
+order: 2000

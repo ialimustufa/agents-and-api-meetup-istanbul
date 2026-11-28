@@ -1,0 +1,6 @@
+$kind: collection
+name: How to Gaslight Your Coding Agent — Vapur & Istanbulkart Contract Suite
+description: Start vapur-api (`node vapur-api/server.mjs`) and aktarma-service (`node aktarma-service/server.mjs`), then run this collection in order. Folder 1 runs assertions generated from the valid-but-stale v1 OpenAPI spec (intentionally red on live behavior). Folder 2 runs the reconciled v2 contract assertions (all green).
+variables:
+  vapurUrl: http://127.0.0.1:8780
+  aktarmaUrl: http://127.0.0.1:8781

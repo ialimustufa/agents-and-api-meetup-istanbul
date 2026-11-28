@@ -1,0 +1,22 @@
+$kind: http-request
+name: "04 · [Gaslight #2] Low-balance card returns 200 instead of documented 402"
+url: "{{vapurUrl}}/cards/IK-34-BROKE/tap"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Turnstile-Key: act1-tap-002
+body:
+  type: text
+  content: |-
+    {
+      "pier_code": "IST-KDK",
+      "destination_code": "IST-KRK"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("[Stale v1 spec] Expects HTTP 402 on insufficient balance", () => {
+          pm.response.to.have.status(402);
+      });
+    language: text/javascript
+order: 4000

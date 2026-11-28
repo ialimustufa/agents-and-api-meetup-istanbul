@@ -1,0 +1,28 @@
+$kind: http-request
+name: 08 · Board IK-34-ALI at Kadıköy → Karaköy (amount_minor = 2700)
+url: "{{vapurUrl}}/cards/IK-34-ALI/tap"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Turnstile-Key: act2-tap-001
+body:
+  type: text
+  content: |-
+    {
+      "pier_code": "IST-KDK",
+      "destination_code": "IST-KRK"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201", () => pm.response.to.have.status(201));
+      const receipt = pm.response.json();
+      pm.test("Gate opened and 27.00 TRY deducted", () => {
+          pm.expect(receipt.boarded).to.equal(true);
+          pm.expect(receipt.gate).to.equal("open");
+          pm.expect(receipt.amount_minor).to.equal(2700);
+          pm.expect(receipt.remaining_balance_minor).to.equal(7300);
+      });
+      pm.collectionVariables.set("rideId", receipt.ride_id);
+    language: text/javascript
+order: 4000

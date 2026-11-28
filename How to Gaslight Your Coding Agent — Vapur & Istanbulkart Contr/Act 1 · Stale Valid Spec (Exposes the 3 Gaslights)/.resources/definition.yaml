@@ -1,0 +1,3 @@
+$kind: collection
+description: Tests derived strictly from openapi/vapur-v1-gaslight.yaml. Expect intentional failures proving that a green OpenAPI linter does not guarantee a truthful contract.
+order: 1000
