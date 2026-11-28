@@ -22,10 +22,10 @@ const PIERS = {
 };
 
 const ROUTES = [
-  { route_id: "KDK-KRK", origin_code: "IST-KDK", destination_code: "IST-KRK", departure_in_min: 6, amount_minor: 2700, currency: "TRY", vessel: "ŞH-Moda" },
-  { route_id: "KDK-BSK", origin_code: "IST-KDK", destination_code: "IST-BSK", departure_in_min: 12, amount_minor: 2950, currency: "TRY", vessel: "ŞH-Kalamış" },
-  { route_id: "KRK-KDK", origin_code: "IST-KRK", destination_code: "IST-KDK", departure_in_min: 9, amount_minor: 2700, currency: "TRY", vessel: "ŞH-Barış Manço" },
-  { route_id: "EMN-KDK", origin_code: "IST-EMN", destination_code: "IST-KDK", departure_in_min: 4, amount_minor: 2700, currency: "TRY", vessel: "ŞH-Paşabahçe" },
+  { route_id: "KDK-KRK", origin_code: "IST-KDK", destination_code: "IST-KRK", eta_minutes: 6, amount_minor: 2700, currency: "TRY", vessel: "ŞH-Moda" },
+  { route_id: "KDK-BSK", origin_code: "IST-KDK", destination_code: "IST-BSK", eta_minutes: 12, amount_minor: 2950, currency: "TRY", vessel: "ŞH-Kalamış" },
+  { route_id: "KRK-KDK", origin_code: "IST-KRK", destination_code: "IST-KDK", eta_minutes: 9, amount_minor: 2700, currency: "TRY", vessel: "ŞH-Barış Manço" },
+  { route_id: "EMN-KDK", origin_code: "IST-EMN", destination_code: "IST-KDK", eta_minutes: 4, amount_minor: 2700, currency: "TRY", vessel: "ŞH-Paşabahçe" },
 ];
 
 let state = createInitialState();
