@@ -1,0 +1,168 @@
+openapi: 3.1.0
+info:
+  title: Vapur & Istanbulkart Tap-and-Go API
+  version: 1.0.0
+  description: >
+    Board Bosphorus ferries (Kadıköy, Karaköy, Beşiktaş, Eminönü) with an
+    Istanbulkart tap and retrieve fare receipts.
+servers:
+  - url: http://127.0.0.1:8780
+    description: Local Istanbul turnstile fixture
+paths:
+  /ferries/departures:
+    get:
+      operationId: listDepartures
+      summary: List upcoming Bosphorus ferry departures
+      responses:
+        "200":
+          description: Active ferry departures
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - departures
+                properties:
+                  departures:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - route_id
+                        - origin
+                        - destination
+                        - fare_kurus
+                      properties:
+                        route_id:
+                          type: string
+                          example: KDK-KRK
+                        origin:
+                          type: string
+                          example: kadikoy
+                        destination:
+                          type: string
+                          example: karakoy
+                        fare_kurus:
+                          type: integer
+                          description: Standard single crossing fare in kuruş (100 kuruş = 1 TRY).
+                          example: 2700
+  /cards/{cardId}/tap:
+    post:
+      operationId: tapCard
+      summary: Tap an Istanbulkart at a ferry turnstile
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: IK-34-ALI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - pier
+                - destination
+              properties:
+                pier:
+                  type: string
+                  enum:
+                    - kadikoy
+                    - karakoy
+                    - besiktas
+                    - eminonu
+                  example: kadikoy
+                destination:
+                  type: string
+                  enum:
+                    - kadikoy
+                    - karakoy
+                    - besiktas
+                    - eminonu
+                  example: karakoy
+      responses:
+        "201":
+          description: Turnstile opened and fare deducted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RideReceipt"
+        "402":
+          description: Insufficient Istanbulkart balance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimpleError"
+        "404":
+          description: Card not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimpleError"
+  /rides/{rideId}/receipt:
+    get:
+      operationId: getRideReceipt
+      summary: Fetch a completed vapur ride receipt
+      parameters:
+        - name: rideId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: VPR-0001
+      responses:
+        "200":
+          description: Ride receipt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RideReceipt"
+        "404":
+          description: Ride not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimpleError"
+components:
+  schemas:
+    RideReceipt:
+      type: object
+      required:
+        - ride_id
+        - card_id
+        - pier
+        - destination
+        - fare_kurus
+        - balance_after_kurus
+      properties:
+        ride_id:
+          type: string
+          example: VPR-0001
+        card_id:
+          type: string
+          example: IK-34-ALI
+        pier:
+          type: string
+          example: kadikoy
+        destination:
+          type: string
+          example: karakoy
+        fare_kurus:
+          type: integer
+          description: Charged amount in kuruş.
+          example: 2700
+        balance_after_kurus:
+          type: integer
+          description: Remaining card balance in kuruş.
+          example: 7300
+    SimpleError:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: Insufficient balance on card.
