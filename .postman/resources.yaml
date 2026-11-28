@@ -1,0 +1,10 @@
+# Use this workspace to collaborate
+workspace:
+  id: 0c97c031-faa5-4829-8d6f-7ffb3de6cd3c
+
+localResources:
+  collections:
+    - ../How to Gaslight Your Coding Agent — Vapur & Istanbulkart Contr
+  specs:
+    - ../openapi/aktarma.yaml
+    - ../openapi/vapur.yaml

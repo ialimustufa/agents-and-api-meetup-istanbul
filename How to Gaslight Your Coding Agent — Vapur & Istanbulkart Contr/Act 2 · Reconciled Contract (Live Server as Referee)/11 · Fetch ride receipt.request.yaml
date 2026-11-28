@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{vapurUrl}}/rides/{{rideId}}/receipt"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("Receipt returns amount_minor = 2700", () => {
+          pm.expect(pm.response.json().amount_minor).to.equal(2700);
+      });
+    language: text/javascript
+order: 7000

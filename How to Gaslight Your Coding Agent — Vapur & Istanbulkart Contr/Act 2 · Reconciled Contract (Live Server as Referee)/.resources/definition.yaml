@@ -1,0 +1,3 @@
+$kind: collection
+description: Reconciled contract tests matching openapi/vapur-v2-reconciled.yaml and aktarma-service. Every assertion must pass.
+order: 2000

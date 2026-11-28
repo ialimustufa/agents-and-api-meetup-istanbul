@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{vapurUrl}}/cards/IK-34-ALI/tap"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Turnstile-Key: act2-tap-001
+body:
+  type: text
+  content: |-
+    {
+      "pier_code": "IST-KDK",
+      "destination_code": "IST-KRK"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200 on idempotent replay", () => pm.response.to.have.status(200));
+      const replay = pm.response.json();
+      pm.test("Same ride_id and unchanged 73.00 TRY balance", () => {
+          pm.expect(replay.replayed).to.equal(true);
+          pm.expect(replay.ride_id).to.equal(pm.collectionVariables.get("rideId"));
+          pm.expect(replay.remaining_balance_minor).to.equal(7300);
+      });
+    language: text/javascript
+order: 5000

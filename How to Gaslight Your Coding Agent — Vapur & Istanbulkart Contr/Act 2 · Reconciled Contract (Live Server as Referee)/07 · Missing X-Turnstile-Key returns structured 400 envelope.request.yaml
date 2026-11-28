@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{vapurUrl}}/cards/IK-34-ALI/tap"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "pier_code": "IST-KDK",
+      "destination_code": "IST-KRK"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 400", () => pm.response.to.have.status(400));
+      const body = pm.response.json();
+      pm.test("Structured error envelope names MISSING_TURNSTILE_KEY", () => {
+          pm.expect(body.error.code).to.equal("MISSING_TURNSTILE_KEY");
+          pm.expect(body.error.retryable).to.equal(false);
+      });
+    language: text/javascript
+order: 3000

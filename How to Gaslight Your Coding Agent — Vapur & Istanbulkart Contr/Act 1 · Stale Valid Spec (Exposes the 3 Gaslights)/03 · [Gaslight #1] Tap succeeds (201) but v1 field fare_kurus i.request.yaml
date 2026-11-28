@@ -1,0 +1,24 @@
+$kind: http-request
+name: "03 · [Gaslight #1] Tap succeeds (201) but v1 field fare_kurus is missing"
+url: "{{vapurUrl}}/cards/IK-34-ALI/tap"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Turnstile-Key: act1-tap-001
+body:
+  type: text
+  content: |-
+    {
+      "pier_code": "IST-KDK",
+      "destination_code": "IST-KRK"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code test passes (HTTP 201)", () => pm.response.to.have.status(201));
+      const body = pm.response.json();
+      pm.test("[Stale v1 spec] Receipt exposes fare_kurus = 2700", () => {
+          pm.expect(body.fare_kurus).to.equal(2700);
+      });
+    language: text/javascript
+order: 3000

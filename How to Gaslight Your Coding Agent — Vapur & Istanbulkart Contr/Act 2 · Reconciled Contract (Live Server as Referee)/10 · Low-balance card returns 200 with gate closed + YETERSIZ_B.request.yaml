@@ -1,0 +1,26 @@
+$kind: http-request
+name: 10 · Low-balance card returns 200 with gate closed + YETERSIZ_BAKIYE
+url: "{{vapurUrl}}/cards/IK-34-BROKE/tap"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Turnstile-Key: act2-tap-002
+body:
+  type: text
+  content: |-
+    {
+      "pier_code": "IST-KDK",
+      "destination_code": "IST-KRK"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Legacy turnstile gateway returns HTTP 200", () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test("Contract asserts gate is closed and boarded is false", () => {
+          pm.expect(body.boarded).to.equal(false);
+          pm.expect(body.gate).to.equal("closed");
+          pm.expect(body.reason).to.equal("YETERSIZ_BAKIYE");
+      });
+    language: text/javascript
+order: 6000

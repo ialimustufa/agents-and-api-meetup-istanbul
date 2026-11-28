@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{vapurUrl}}/demo/reset"
+method: POST
+scripts:
+  - type: afterResponse
+    code: pm.test("Fixture reset", () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 1000

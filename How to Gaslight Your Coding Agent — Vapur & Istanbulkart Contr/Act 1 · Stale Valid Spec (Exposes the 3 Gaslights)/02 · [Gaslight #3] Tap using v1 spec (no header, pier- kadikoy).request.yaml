@@ -1,0 +1,21 @@
+$kind: http-request
+name: "02 · [Gaslight #3] Tap using v1 spec (no header, pier: kadikoy)"
+url: "{{vapurUrl}}/cards/IK-34-ALI/tap"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "pier": "kadikoy",
+      "destination": "karakoy"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("[Stale v1 spec] Expects 201 Created without custom header", () => {
+          pm.response.to.have.status(201);
+      });
+    language: text/javascript
+order: 2000
