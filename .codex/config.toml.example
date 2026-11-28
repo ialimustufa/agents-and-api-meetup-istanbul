@@ -1,0 +1,19 @@
+# Project-scoped Codex CLI MCP configuration
+# Copy to `.codex/config.toml` (or `~/.codex/config.toml`) and replace
+# PMAK-your-api-key-here with a Postman API key from Settings > API Keys.
+#
+# Why `/code` and `/context-graph` instead of `/mcp` (Full)?
+# Postman's `/mcp` Full server exposes 100+ workspace tools that burn thousands
+# of schema tokens every turn. Scope Codex to `/code` for API discovery/codegen
+# and `/context-graph` for cross-service dependency queries.
+
+[mcp_servers.postman_code]
+# Use https://mcp.eu.postman.com/code for EU workspaces, or https://mcp.postman.com/code for US.
+url = "https://mcp.eu.postman.com/code"
+http_headers = { "Authorization" = "Bearer PMAK-your-api-key-here" }
+
+[mcp_servers.postman_context_graph]
+# Requires Context Graph enabled on your Postman team and repo ingested via:
+#   postman context-graph ingest git
+url = "https://mcp.eu.postman.com/context-graph"
+http_headers = { "Authorization" = "Bearer PMAK-your-api-key-here" }

@@ -1,10 +1,12 @@
 openapi: 3.1.0
 info:
   title: Vapur & Istanbulkart Tap-and-Go API
-  version: 1.0.0
+  version: 2.0.0
   description: >
-    Board Bosphorus ferries (Kadıköy, Karaköy, Beşiktaş, Eminönü) with an
-    Istanbulkart tap and retrieve fare receipts.
+    Reconciled OpenAPI 3.1 contract matching vapur-api/server.mjs.
+    Documents canonical pier codes, mandatory X-Turnstile-Key idempotency,
+    amount_minor/remaining_balance_minor fields, and the legacy HTTP 200
+    turnstile rejection payload for insufficient balance.
 servers:
   - url: http://127.0.0.1:8780
     description: Local Istanbul turnstile fixture
@@ -13,43 +15,69 @@ paths:
     get:
       operationId: listDepartures
       summary: List upcoming Bosphorus ferry departures
+      parameters:
+        - name: origin_code
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/PierCode"
       responses:
         "200":
-          description: Active ferry departures
+          description: Active ferry departures and pier code directory
           content:
             application/json:
               schema:
                 type: object
                 required:
+                  - piers
                   - departures
                 properties:
+                  piers:
+                    type: object
+                    additionalProperties:
+                      type: string
                   departures:
                     type: array
                     items:
                       type: object
                       required:
                         - route_id
-                        - origin
-                        - destination
-                        - fare_kurus
+                        - origin_code
+                        - destination_code
+                        - departure_in_min
+                        - amount_minor
+                        - currency
+                        - vessel
                       properties:
                         route_id:
                           type: string
                           example: KDK-KRK
-                        origin:
-                          type: string
-                          example: kadikoy
-                        destination:
-                          type: string
-                          example: karakoy
-                        fare_kurus:
+                        origin_code:
+                          $ref: "#/components/schemas/PierCode"
+                        destination_code:
+                          $ref: "#/components/schemas/PierCode"
+                        departure_in_min:
                           type: integer
-                          description: Standard single crossing fare in kuruş (100 kuruş = 1 TRY).
+                          example: 6
+                        amount_minor:
+                          type: integer
+                          description: Single crossing fare in minor currency units (kuruş for TRY).
                           example: 2700
+                        currency:
+                          type: string
+                          example: TRY
+                        vessel:
+                          type: string
+                          example: ŞH-Moda
   /cards/{cardId}/tap:
     post:
       operationId: tapCard
       summary: Tap an Istanbulkart at a ferry turnstile
+      description: >
+        Requires X-Turnstile-Key to guarantee idempotent retries on flaky pier
+        connections. Note that insufficient balance returns HTTP 200 with
+        boarded=false and gate="closed" from the legacy turnstile gateway;
+        clients MUST inspect boarded/gate rather than relying on HTTP status alone.
       parameters:
         - name: cardId
           in: path
@@ -57,6 +85,13 @@ paths:
           schema:
             type: string
             example: IK-34-ALI
+        - name: X-Turnstile-Key
+          in: header
+          required: true
+          description: Unique idempotency key per turnstile tap attempt.
+          schema:
+            type: string
+            example: tap-kdk-001
       requestBody:
         required: true
         content:
@@ -64,25 +99,13 @@ paths:
             schema:
               type: object
               required:
-                - pier
-                - destination
+                - pier_code
+                - destination_code
               properties:
-                pier:
-                  type: string
-                  enum:
-                    - kadikoy
-                    - karakoy
-                    - besiktas
-                    - eminonu
-                  example: kadikoy
-                destination:
-                  type: string
-                  enum:
-                    - kadikoy
-                    - karakoy
-                    - besiktas
-                    - eminonu
-                  example: karakoy
+                pier_code:
+                  $ref: "#/components/schemas/PierCode"
+                destination_code:
+                  $ref: "#/components/schemas/PierCode"
       responses:
         "201":
           description: Turnstile opened and fare deducted
@@ -90,18 +113,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RideReceipt"
-        "402":
-          description: Insufficient Istanbulkart balance
+        "200":
+          description: >
+            Either an idempotent replay of an earlier tap (boarded=true,
+            replayed=true) OR a legacy turnstile rejection due to insufficient
+            balance (boarded=false, gate="closed", reason="YETERSIZ_BAKIYE").
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SimpleError"
+                oneOf:
+                  - $ref: "#/components/schemas/RideReceipt"
+                  - $ref: "#/components/schemas/TurnstileDenied"
+        "400":
+          description: Missing X-Turnstile-Key or malformed JSON
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "404":
           description: Card not found
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SimpleError"
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422":
+          description: Invalid canonical pier code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
   /rides/{rideId}/receipt:
     get:
       operationId: getRideReceipt
@@ -125,18 +165,33 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SimpleError"
+                $ref: "#/components/schemas/ErrorEnvelope"
 components:
   schemas:
+    PierCode:
+      type: string
+      enum:
+        - IST-KDK
+        - IST-KRK
+        - IST-BSK
+        - IST-EMN
+      example: IST-KDK
     RideReceipt:
       type: object
       required:
         - ride_id
         - card_id
-        - pier
-        - destination
-        - fare_kurus
-        - balance_after_kurus
+        - gate
+        - boarded
+        - pier_code
+        - pier_name
+        - destination_code
+        - destination_name
+        - amount_minor
+        - remaining_balance_minor
+        - currency
+        - replayed
+        - tapped_at
       properties:
         ride_id:
           type: string
@@ -144,25 +199,94 @@ components:
         card_id:
           type: string
           example: IK-34-ALI
-        pier:
+        gate:
           type: string
-          example: kadikoy
-        destination:
+          enum:
+            - open
+        boarded:
+          type: boolean
+          enum:
+            - true
+        pier_code:
+          $ref: "#/components/schemas/PierCode"
+        pier_name:
           type: string
-          example: karakoy
-        fare_kurus:
+          example: Kadıköy
+        destination_code:
+          $ref: "#/components/schemas/PierCode"
+        destination_name:
+          type: string
+          example: Karaköy
+        amount_minor:
           type: integer
-          description: Charged amount in kuruş.
+          description: Charged amount in minor units (kuruş for TRY).
           example: 2700
-        balance_after_kurus:
+        remaining_balance_minor:
           type: integer
-          description: Remaining card balance in kuruş.
+          description: Remaining card balance in minor units (kuruş for TRY).
           example: 7300
-    SimpleError:
+        currency:
+          type: string
+          example: TRY
+        replayed:
+          type: boolean
+          example: false
+        tapped_at:
+          type: string
+          format: date-time
+    TurnstileDenied:
       type: object
       required:
-        - message
+        - gate
+        - boarded
+        - reason
+        - card_id
+        - required_minor
+        - remaining_balance_minor
+        - currency
       properties:
-        message:
+        gate:
           type: string
-          example: Insufficient balance on card.
+          enum:
+            - closed
+        boarded:
+          type: boolean
+          enum:
+            - false
+        reason:
+          type: string
+          enum:
+            - YETERSIZ_BAKIYE
+        card_id:
+          type: string
+          example: IK-34-BROKE
+        required_minor:
+          type: integer
+          example: 2700
+        remaining_balance_minor:
+          type: integer
+          example: 1200
+        currency:
+          type: string
+          example: TRY
+    ErrorEnvelope:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+            - retryable
+          properties:
+            code:
+              type: string
+              example: MISSING_TURNSTILE_KEY
+            message:
+              type: string
+              example: Send a unique X-Turnstile-Key header to prevent double-tap charges.
+            retryable:
+              type: boolean
+              example: false

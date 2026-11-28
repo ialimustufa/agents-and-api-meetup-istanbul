@@ -1,29 +1,28 @@
-# Vapur & Istanbulkart API — Agent Instructions (STALE v1 COPY)
+# Vapur & Istanbulkart API — Agent Instructions (RECONCILED)
 
-> Note for stage demo: This is the "before" file (copy to `AGENTS.md` for Act 1).
-> It demonstrates why pasting volatile API schemas and curl examples into
-> `AGENTS.md` creates a third artifact that drifts silently.
+> Note for stage demo: This is the "after" file (post-`postman init`).
+> Rule: `AGENTS.md` holds repo norms and pointers—NEVER copy volatile endpoint
+> fields, enum values, or error shapes here.
 
-## Overview
+## Source of Truth
 
-This repository hosts the Istanbul Vapur & Istanbulkart Tap-and-Go API
-(`http://127.0.0.1:8780`). Always consult `openapi/vapur-v1-gaslight.yaml`
-before writing client code.
+- **Live API contracts & codegen:** Query the connected Postman MCP server
+  (`postman-code` at `https://mcp.eu.postman.com/code` or `https://mcp.postman.com/code`)
+  before generating or modifying any HTTP client for `vapur-api` or `aktarma-service`.
+- **Cross-service impact checks:** Before renaming any response field or status
+  code, query Postman Context Graph (`postman-context-graph`) to inspect
+  downstream consumers (such as `aktarma-service`).
+- **Contract referee:** A spec edit is not complete until the Postman collection
+  (`vapur-demo.postman_collection.json`) passes against the running local server.
 
-## Boarding a Ferry
+## Available Agent Skills
 
-Send a `POST /cards/{cardId}/tap` request with lowercase pier names:
+- `postman/skills/reconcile-vapur-contract/SKILL.md` — Diff backend route code
+  against OpenAPI specs and collection assertions, then verify against the live
+  local server.
 
-```bash
-curl -X POST http://127.0.0.1:8780/cards/IK-34-ALI/tap \
-  -H "Content-Type: application/json" \
-  -d '{"pier": "kadikoy", "destination": "karakoy"}'
-```
+## Local Services
 
-## Response & Error Conventions
-
-- Fares are returned in kuruş (`fare_kurus`, `balance_after_kurus`). Divide by
-  `100` to display Turkish Lira (TRY).
-- Low balance returns HTTP `402 Payment Required` with `{ "message": "..." }`.
-  Any `2xx` response means the turnstile opened and the passenger boarded.
-- No custom headers are required for turnstile taps.
+- `vapur-api`: `node vapur-api/server.mjs` (`http://127.0.0.1:8780`)
+- `aktarma-service`: `node aktarma-service/server.mjs` (`http://127.0.0.1:8781`)
+- Reset fixture state between test runs: `POST http://127.0.0.1:8780/demo/reset`
